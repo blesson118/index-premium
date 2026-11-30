@@ -23,8 +23,8 @@ async function load(){
  T=a.data;N=b.data;S=PF.find(p=>p.id===CUR);shell();render();
 }
 function shell(){
- APP.innerHTML=`<div class="top"><div><h1>Index Premium</h1><p class="sub">Index options trading performance · Results, plans and ideas · Last updated <span id="upd"></span></p></div>${ADMIN?'<button class="btn" id="so">Sign out</button>':""}</div>
-<div class="pf" id="pf">${PF.map(p=>`<button data-pf="${p.id}"${p.id===CUR?' class="on"':""}>${esc(p.name)}</button>`).join("")}</div>${ADMIN?adminPanel():""}<div class="grid" id="kpi"></div>
+ APP.innerHTML=`<div class="top"><div><h1>Index Premium</h1><p class="tp" id="tp"></p><p class="sub">Index options trading performance · Results, plans and ideas · Last updated <span id="upd"></span></p></div>${ADMIN?'<button class="btn" id="so">Sign out</button>':""}</div>
+<div class="pf" id="pf">${PF.map(p=>`<button data-pf="${p.id}"${p.id===CUR?' class="on"':""}>${esc(p.name)}</button>`).join("")}${ADMIN?'<button data-add="1" title="Add a new capital section">+</button>':""}</div>${ADMIN?adminPanel():""}<div class="grid" id="kpi"></div>
 <nav id="nav">${[["ov","Overview"],["lg","Trade log"],["dy","Daily P&amp;L"],["wk","Weekly"],["mo","Monthly"],["pl","Plans &amp; ideas"]].map(([t,l])=>`<button data-t="${t}"${t===TAB?' class="on"':""}>${l}</button>`).join("")}</nav>
 <div class="sec" id="ov"><div class="c"><div class="k">Equity curve (₹)</div><div id="eq"></div></div><div class="c sc"><div class="k">Breakdown by status</div><table id="tb"></table></div></div>
 <div class="sec" id="lg"><div class="c"><select id="mf" style="margin-bottom:10px"></select><div class="sc"><table id="tl"></table></div></div></div>
@@ -32,12 +32,12 @@ function shell(){
 <div class="sec" id="mo"><div class="c sc"><table id="tm"></table></div></div><div class="sec" id="pl"><div class="c" id="notes"></div></div>
 <footer>Trading in derivatives involves substantial risk; past performance does not guarantee future results. For information only, not investment advice.</footer>`;
  $(TAB).classList.add("on");$("nav").onclick=e=>{const t=e.target.dataset.t;if(!t)return;TAB=t;document.querySelectorAll("nav button,.sec").forEach(x=>x.classList.remove("on"));e.target.classList.add("on");$(t).classList.add("on")};
- $("pf").onclick=e=>{const id=+e.target.dataset.pf;if(!id)return;CUR=id;EDIT=null;location.hash=id;load()};
+ $("pf").onclick=e=>{if(e.target.dataset.add){addPortfolio();return}const id=+e.target.dataset.pf;if(!id)return;CUR=id;EDIT=null;location.hash=id;load()};
  $("mf").onchange=render;if(ADMIN)wireAdmin();
 }
 function render(){
  const rows=T.map(calc),tr=rows.filter(r=>!r.off),CAP=+S.capital||1;
- $("upd").textContent=S.updated_at?new Date(S.updated_at).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"–";
+ $("tp").textContent="Using "+(+(S.trade_pct??30))+"% of capital per trade";$("upd").textContent=S.updated_at?new Date(S.updated_at).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"–";
  const sum=(a,k)=>a.reduce((x,y)=>x+y[k],0),gross=sum(tr,"gross"),ch=sum(tr,"ch"),net=sum(tr,"net"),pts=sum(tr,"pts"),tsl=sum(tr,"tsl");
  const wins=tr.filter(r=>r.st==="Profit"),loss=tr.filter(r=>r.st==="Loss"),be=tr.filter(r=>r.st==="Breakeven");
  const gw=sum(wins,"gross"),gl=Math.abs(sum(loss,"gross")),n=tr.length||1;
@@ -51,9 +51,9 @@ function render(){
  tbl("tb",["Status","Trades","Net points","Gross P&L","Net P&L"],bd,([s,a])=>`<tr><td>${s}</td><td>${a.length}</td><td class="${C(sum(a,"pts"))}">${P(sum(a,"pts"))}</td><td class="${C(sum(a,"gross"))}">${SG(sum(a,"gross"))}</td><td class="${C(sum(a,"net"))}"><b>${SG(sum(a,"net"))}</b></td></tr>`);
  const sel=$("mf").value,months=[...new Set(rows.map(r=>r.trade_date.slice(0,7)))],f=$("mf").value;
  $("mf").innerHTML='<option value="">All months</option>'+months.map(m=>`<option${m===sel?" selected":""}>${m}</option>`).join("");
- tbl("tl",["Date","Strike","Qty","Entry","Exit","TSL pts","Points","Gross P&L","Charges","Net P&L","Status"].concat(ADMIN?[""]:[]),rows.filter(r=>!sel||r.trade_date.startsWith(sel)).reverse(),r=>r.off
-  ?`<tr class="off"><td>${fd(r.trade_date)}</td><td>${esc(r.strike)}</td><td colspan="9">Not active</td>${ADMIN?`<td>${act(r.id)}</td>`:""}</tr>`
-  :`<tr><td>${fd(r.trade_date)}</td><td>${esc(r.strike)}</td><td>${r.q}</td><td>${r.en}</td><td>${r.ex}</td><td>${P(r.tsl)}</td><td class="${C(r.pts)}">${P(r.pts)}</td><td class="${C(r.gross)}">${SG(r.gross)}</td><td>${R(r.ch)}</td><td class="${C(r.net)}"><b>${SG(r.net)}</b></td><td>${r.st}</td>${ADMIN?`<td>${act(r.id)}</td>`:""}</tr>`);
+ tbl("tl",["Date","Strike","Qty","Buy price","Exit price","Buy value","Sell value","TSL pts","Points","Gross P&L","Charges","Net P&L","Status"].concat(ADMIN?[""]:[]),rows.filter(r=>!sel||r.trade_date.startsWith(sel)).reverse(),r=>r.off
+  ?`<tr class="off"><td>${fd(r.trade_date)}</td><td>${esc(r.strike)}</td><td colspan="11">Not active</td>${ADMIN?`<td>${act(r.id)}</td>`:""}</tr>`
+  :`<tr><td>${fd(r.trade_date)}</td><td>${esc(r.strike)}</td><td>${r.q}</td><td>${r.en}</td><td>${r.ex}</td><td>${R(r.buy)}</td><td>${R(r.sell)}</td><td>${P(r.tsl)}</td><td class="${C(r.pts)}">${P(r.pts)}</td><td class="${C(r.gross)}">${SG(r.gross)}</td><td>${R(r.ch)}</td><td class="${C(r.net)}"><b>${SG(r.net)}</b></td><td>${r.st}</td>${ADMIN?`<td>${act(r.id)}</td>`:""}</tr>`);
  const grp=k=>{const m={};tr.forEach(r=>{(m[k(r.trade_date)]=m[k(r.trade_date)]||[]).push(r)});return Object.entries(m).map(([k,a])=>({k,n:a.length,w:a.filter(x=>x.st==="Profit").length,pt:sum(a,"pts"),ts:sum(a,"tsl"),net:sum(a,"net")})).reverse()};
  const sm=(el,lab,k,lf)=>tbl(el,[lab,"Trades","Win rate","Points","TSL pts","Net P&L","Return %"],grp(k),g=>`<tr><td>${lf(g.k)}</td><td>${g.n}</td><td>${Math.round(g.w/g.n*100)}%</td><td class="${C(g.pt)}">${P(g.pt)}</td><td>${P(g.ts)}</td><td class="${C(g.net)}"><b>${SG(g.net)}</b></td><td class="${C(g.net)}">${g.net>0?"+":""}${(g.net/CAP*100).toFixed(1)}%</td></tr>`);
  const wkOf=d=>{const t=new Date(d+"T00:00:00");t.setDate(t.getDate()-((t.getDay()+6)%7));return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")};
@@ -63,12 +63,12 @@ function render(){
 const act=id=>`<button class="ed" data-ed="${id}">Edit</button> <button class="x" data-del="${id}">✕</button>`;
 
 /* ---------------- admin ---------------- */
-function adminPanel(){return`<div class="c ep"><p class="k" style="text-transform:none">You are editing: <b>${esc(S.name)}</b> (use the buttons above to switch portfolio)</p><h3>Add or edit a trade</h3><div class="fg"><input type="date" id="f_d"><input id="f_s" placeholder="Strike, e.g. SENSEX 3RD DEC 84000 CE"><input type="number" id="f_q" placeholder="Qty"><input type="number" step="any" id="f_en" placeholder="Entry price"><input type="number" step="any" id="f_ex" placeholder="Exit price"><input type="number" step="any" id="f_t" placeholder="TSL hit points"><input id="f_n" placeholder="Notes (optional)"><label style="align-self:center"><input type="checkbox" id="f_a" style="width:auto"> Not active</label></div>
-<button class="btn p" id="ts">Save trade</button> <button class="btn" id="tc" hidden>Cancel edit</button>
+function adminPanel(){return`<div class="c ep"><p class="k" style="text-transform:none">You are editing: <b>${esc(S.name)}</b> (use the buttons above to switch portfolio)</p><h3>Add or edit a trade</h3><div class="fg"><input type="date" id="f_d"><input id="f_s" placeholder="Strike, e.g. SENSEX 3RD DEC 84000 CE"><input type="number" id="f_q" placeholder="Qty"><input type="number" step="any" id="f_en" placeholder="Entry price"><input type="number" step="any" id="f_ex" placeholder="Exit price"><input type="number" id="f_l" placeholder="Lot size"><input type="number" step="any" id="f_t" placeholder="TSL hit points"><input id="f_n" placeholder="Notes (optional)"><label style="align-self:center"><input type="checkbox" id="f_a" style="width:auto"> Not active</label></div>
+<p id="qh" class="k" style="text-transform:none;margin:0 0 4px"></p><p id="ba" style="margin:0 0 10px;font-weight:600"></p><button class="btn p" id="ts">Save trade</button> <button class="btn" id="tc" hidden>Cancel edit</button>
 <h3>Upload Excel / CSV</h3><p class="k" style="text-transform:none">Same layout as your sheet: Date, Strike, Qty, Entry Price, Exit Price, TSL Hit Points. Other columns are ignored and recalculated.</p>
 <div class="fg"><input type="file" id="cf" accept=".xlsx,.xls,.csv"><select id="cm"><option value="a">Add only new trades</option><option value="r">Replace all trades</option></select></div>
-<h3>This portfolio: name, capital and charges</h3><div class="fg"><input id="s_n" placeholder="Page name"><input type="number" id="s_c" placeholder="Starting capital ₹"><input type="number" step="any" id="s_b" placeholder="Brokerage per order ₹"><input type="number" step="any" id="s_p" placeholder="Other charges % of sell value"></div><button class="btn" id="ss">Save settings</button>
-<h3>Add a new portfolio page</h3><div class="fg"><input id="p_n" placeholder="Name, e.g. ₹50 Lakh"><input type="number" id="p_c" placeholder="Capital ₹"></div><button class="btn" id="pa">Add portfolio</button> <button class="btn" id="pd">Delete this portfolio</button>
+<h3>This portfolio: name, capital and charges</h3><div class="fg"><input id="s_n" placeholder="Page name"><input type="number" id="s_c" placeholder="Starting capital ₹"><input type="number" step="any" id="s_t" placeholder="Trade size, % of capital"><input type="number" id="s_l" placeholder="Default lot size (1 = no rounding)"><input type="number" step="any" id="s_b" placeholder="Brokerage per order ₹"><input type="number" step="any" id="s_p" placeholder="Other charges % of sell value"></div><button class="btn" id="ss">Save settings</button>
+<h3>Delete this capital section</h3><p class="k" style="text-transform:none">Removes this page and all its trades. To add a new capital section, use the + button at the top.</p><button class="btn" id="pd">Delete this capital section</button>
 <h3>Add plan / idea</h3><div class="fg"><input id="n_t" placeholder="Title"><select id="n_g"><option>Plan</option><option>Idea</option><option>Review</option></select></div><textarea id="n_b" rows="3" style="width:100%" placeholder="Details"></textarea><br><button class="btn" id="an" style="margin-top:8px">Add note</button>
 <p id="st" class="k" style="text-transform:none;margin-top:12px"></p></div>`}
 async function touch(){await sb.from("portfolios").update({updated_at:new Date().toISOString()}).eq("id",CUR)}
@@ -76,24 +76,32 @@ async function done(m){await touch();await load();msg(m)}
 const bad=e=>{msg("Error: "+(e.message||e));return true};
 function wireAdmin(){
  $("so").onclick=async()=>{await sb.auth.signOut();location.reload()};
- $("s_n").value=S.name;$("s_c").value=S.capital;$("s_b").value=S.brokerage;$("s_p").value=+(S.other_pct*100).toFixed(4);
- const clr=()=>{["f_d","f_s","f_q","f_en","f_ex","f_t","f_n"].forEach(k=>$(k).value="");$("f_a").checked=false;EDIT=null;$("tc").hidden=true;$("ts").textContent="Save trade"};
+ $("s_n").value=S.name;$("s_c").value=S.capital;$("s_t").value=S.trade_pct??30;$("s_l").value=S.lot_size??1;$("s_b").value=S.brokerage;$("s_p").value=+(S.other_pct*100).toFixed(4);
+ const clr=()=>{["f_d","f_s","f_q","f_en","f_ex","f_t","f_n"].forEach(k=>$(k).value="");$("f_a").checked=false;EDIT=null;$("tc").hidden=true;$("ts").textContent="Save trade";delete $("f_q").dataset.m;$("qh").textContent="";$("ba").textContent="";$("f_l").value=S.lot_size||1};
  $("tc").onclick=clr;
- $("ts").onclick=async()=>{const g=k=>$(k).value.trim(),off=$("f_a").checked;
+ $("f_l").value=S.lot_size||1;
+ const ba=()=>{const q=+$("f_q").value,en=+$("f_en").value;$("ba").textContent=q&&en?"Buying amount: "+R(q*en)+" ("+(q*en/S.capital*100).toFixed(1)+"% of capital)":""};
+ const auto=()=>{const en=+$("f_en").value,pc=+(S.trade_pct??30),lot=+$("f_l").value||1;
+  if(!en||en<=0){$("qh").textContent="";ba();return}
+  const amt=S.capital*pc/100,raw=amt/en,q=Math.floor(raw/lot)*lot;
+  $("qh").textContent=q>0?`Auto qty: ${pc}% of ${R(S.capital)} = ${R(amt)} ÷ ${en} = ${Math.floor(raw)}, rounded down to ${q}${lot>1?" ("+q/lot+" lots of "+lot+")":""}. You can type your own qty.`:"Entry price is too high for even one lot at this trade size.";
+  if(q>0&&!$("f_q").dataset.m)$("f_q").value=q;ba()};
+ $("f_en").oninput=auto;$("f_l").oninput=auto;$("f_q").oninput=()=>{$("f_q").dataset.m=$("f_q").value?"1":"";ba()};
+ let BUSY=false;$("ts").onclick=async()=>{if(BUSY)return;BUSY=true;try{await saveTrade()}finally{BUSY=false}};
+ const saveTrade=async()=>{const g=k=>$(k).value.trim(),off=$("f_a").checked;
   if(!g("f_d")||!g("f_s")){msg("Enter the date and strike.");return}
   if(!off&&(g("f_q")===""||g("f_en")===""||g("f_ex")==="")){msg("Enter qty, entry and exit, or tick Not active.");return}
   const o={portfolio_id:CUR,trade_date:g("f_d"),strike:g("f_s"),active:!off,qty:off?null:+g("f_q"),entry_price:off?null:+g("f_en"),exit_price:off?null:+g("f_ex"),tsl_points:+g("f_t")||0,notes:g("f_n")};
   const r=EDIT?await sb.from("trades").update(o).eq("id",EDIT):await sb.from("trades").insert(o);
   if(r.error&&bad(r.error))return;clr();await done("Saved. Live now.")};
  $("an").onclick=async()=>{if(!$("n_t").value.trim())return;const r=await sb.from("notes").insert({title:$("n_t").value.trim(),tag:$("n_g").value,body:$("n_b").value.trim()});if(r.error&&bad(r.error))return;await done("Note added.")};
- $("ss").onclick=async()=>{const r=await sb.from("portfolios").update({name:$("s_n").value.trim()||S.name,capital:+$("s_c").value,brokerage:+$("s_b").value,other_pct:+$("s_p").value/100}).eq("id",CUR);if(r.error&&bad(r.error))return;await done("Settings saved.")};
- $("pa").onclick=async()=>{const n=$("p_n").value.trim(),c=+$("p_c").value;if(!n||!c){msg("Enter a name and a capital.");return}const r=await sb.from("portfolios").insert({name:n,capital:c,sort:PF.length+1}).select().single();if(r.error&&bad(r.error))return;CUR=r.data.id;location.hash=CUR;await done("Portfolio added. It is empty, so add or upload its trades.")};
+ $("ss").onclick=async()=>{const r=await sb.from("portfolios").update({name:$("s_n").value.trim()||S.name,capital:+$("s_c").value,trade_pct:+$("s_t").value||30,lot_size:+$("s_l").value||1,brokerage:+$("s_b").value,other_pct:+$("s_p").value/100}).eq("id",CUR);if(r.error&&bad(r.error))return;await done("Settings saved.")};
  $("pd").onclick=async()=>{if(PF.length<2){msg("You need at least one portfolio.");return}if(!confirm("Delete the portfolio "+S.name+" and ALL its trades?"))return;const r=await sb.from("portfolios").delete().eq("id",CUR);if(r.error&&bad(r.error))return;CUR=null;location.hash="";await done("Portfolio deleted.")};
  $("cf").onchange=upload;
- APP.addEventListener("click",async e=>{const t=e.target;
+ if(!window.__wired){window.__wired=true;APP.addEventListener("click",async e=>{const t=e.target;
   if(t.dataset.del){if(!confirm("Delete this trade?"))return;const r=await sb.from("trades").delete().eq("id",t.dataset.del);if(r.error&&bad(r.error))return;await done("Deleted.")}
   if(t.dataset.dn){if(!confirm("Delete this note?"))return;const r=await sb.from("notes").delete().eq("id",t.dataset.dn);if(r.error&&bad(r.error))return;await done("Deleted.")}
-  if(t.dataset.ed){const x=T.find(r=>String(r.id)===t.dataset.ed);EDIT=x.id;$("f_d").value=x.trade_date;$("f_s").value=x.strike;$("f_q").value=x.qty??"";$("f_en").value=x.entry_price??"";$("f_ex").value=x.exit_price??"";$("f_t").value=x.tsl_points??"";$("f_n").value=x.notes||"";$("f_a").checked=!x.active;$("tc").hidden=false;$("ts").textContent="Update trade";scrollTo({top:0,behavior:"smooth"})}});
+  if(t.dataset.ed){const x=T.find(r=>String(r.id)===t.dataset.ed);EDIT=x.id;$("f_d").value=x.trade_date;$("f_s").value=x.strike;$("f_q").value=x.qty??"";$("f_en").value=x.entry_price??"";$("f_ex").value=x.exit_price??"";$("f_t").value=x.tsl_points??"";$("f_n").value=x.notes||"";$("f_a").checked=!x.active;$("tc").hidden=false;$("ts").textContent="Update trade";$("f_q").dataset.m="1";ba();scrollTo({top:0,behavior:"smooth"})}})}
 }
 const iso=d=>{const x=new Date(d.getTime()+43200000);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
 async function upload(e){
@@ -110,6 +118,12 @@ async function upload(e){
   else{const have={};T.forEach(t=>{const k=key({trade_date:t.trade_date,strike:t.strike,qty:t.qty==null?null:+t.qty,entry_price:t.entry_price==null?null:+t.entry_price,exit_price:t.exit_price==null?null:+t.exit_price,active:t.active});have[k]=(have[k]||0)+1});rows=out.filter(o=>{const k=key(o);if(have[k]>0){have[k]--;return false}return true})}
   for(let i=0;i<rows.length;i+=300){const r=await sb.from("trades").insert(rows.slice(i,i+300));if(r.error&&bad(r.error))return}
   e.target.value="";await done(rows.length+" trades added from the file.")}catch(err){bad(err)}
+}
+async function addPortfolio(){
+ const n=(prompt("Name for the new capital section, e.g. ₹50 Lakh")||"").trim();if(!n)return;
+ const c=+String(prompt("Capital for "+n+" in ₹, e.g. 5000000")||"").replace(/[^0-9.]/g,"");if(!c){alert("Please enter the capital as a number.");return}
+ const r=await sb.from("portfolios").insert({name:n,capital:c,sort:PF.length+1}).select().single();
+ if(r.error){alert("Error: "+r.error.message);return}CUR=r.data.id;location.hash=CUR;await load();
 }
 function loginView(){
  APP.innerHTML=`<div class="c login"><h1 style="font-size:20px">Index Premium · Admin</h1><p class="sub">Sign in to edit your results</p><input type="email" id="le" placeholder="Email" autocomplete="username"><input type="password" id="lp" placeholder="Password" autocomplete="current-password"><button class="btn p" id="lb">Sign in</button><p id="lm" class="dn"></p></div>`;
