@@ -67,6 +67,7 @@ function adminPanel(){return`<div class="c ep"><p class="k" style="text-transfor
 <p id="qh" class="k" style="text-transform:none;margin:0 0 4px"></p><p id="ba" style="margin:0 0 10px;font-weight:600"></p><button class="btn p" id="ts">Save trade</button> <button class="btn" id="tc" hidden>Cancel edit</button>
 <h3>Upload Excel / CSV</h3><p class="k" style="text-transform:none">Same layout as your sheet: Date, Strike, Qty, Entry Price, Exit Price, TSL Hit Points. Other columns are ignored and recalculated.</p>
 <div class="fg"><input type="file" id="cf" accept=".xlsx,.xls,.csv"><select id="cm"><option value="a">Add only new trades</option><option value="r">Replace all trades</option></select></div>
+<h3>Download Excel</h3><p class="k" style="text-transform:none">Saves your trades as an Excel file, in the same layout as the upload. Use the full backup now and then to keep a safe copy.</p><button class="btn" id="dx1">Download this portfolio</button> <button class="btn" id="dx2">Download full backup (all portfolios)</button>
 <h3>This portfolio: name, capital and charges</h3><div class="fg"><input id="s_n" placeholder="Page name"><input type="number" id="s_c" placeholder="Starting capital ₹"><input type="number" step="any" id="s_t" placeholder="Trade size, % of capital"><input type="number" id="s_l" placeholder="Default lot size (1 = no rounding)"><input type="number" step="any" id="s_b" placeholder="Brokerage per order ₹"><input type="number" step="any" id="s_p" placeholder="Other charges % of sell value"></div><button class="btn" id="ss">Save settings</button>
 <h3>Delete this capital section</h3><p class="k" style="text-transform:none">Removes this page and all its trades. To add a new capital section, use the + button at the top.</p><button class="btn" id="pd">Delete this capital section</button>
 <h3>Add plan / idea</h3><div class="fg"><input id="n_t" placeholder="Title"><select id="n_g"><option>Plan</option><option>Idea</option><option>Review</option></select></div><textarea id="n_b" rows="3" style="width:100%" placeholder="Details"></textarea><br><button class="btn" id="an" style="margin-top:8px">Add note</button>
@@ -97,6 +98,14 @@ function wireAdmin(){
  $("an").onclick=async()=>{if(!$("n_t").value.trim())return;const r=await sb.from("notes").insert({title:$("n_t").value.trim(),tag:$("n_g").value,body:$("n_b").value.trim()});if(r.error&&bad(r.error))return;await done("Note added.")};
  $("ss").onclick=async()=>{const r=await sb.from("portfolios").update({name:$("s_n").value.trim()||S.name,capital:+$("s_c").value,trade_pct:+$("s_t").value||30,lot_size:+$("s_l").value||1,brokerage:+$("s_b").value,other_pct:+$("s_p").value/100}).eq("id",CUR);if(r.error&&bad(r.error))return;await done("Settings saved.")};
  $("pd").onclick=async()=>{if(PF.length<2){msg("You need at least one portfolio.");return}if(!confirm("Delete the portfolio "+S.name+" and ALL its trades?"))return;const r=await sb.from("portfolios").delete().eq("id",CUR);if(r.error&&bad(r.error))return;CUR=null;location.hash="";await done("Portfolio deleted.")};
+ $("dx1").onclick=()=>{if(!window.XLSX){msg("The Excel tool did not load. Refresh the page and try again.");return}
+  const wb=XLSX.utils.book_new();addSheet(wb,S.name,T,S);XLSX.writeFile(wb,"Index-Premium-"+fnm(S.name)+"-"+today()+".xlsx",{cellDates:true});msg("Excel file downloaded.")};
+ $("dx2").onclick=async()=>{if(!window.XLSX){msg("The Excel tool did not load. Refresh the page and try again.");return}msg("Preparing backup…");
+  const a=await sb.from("trades").select("*").order("trade_date").order("id").range(0,4999);if(a.error&&bad(a.error))return;
+  const wb=XLSX.utils.book_new();PF.forEach(p=>addSheet(wb,p.name,a.data.filter(t=>t.portfolio_id===p.id),p));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(PF.map(p=>({Portfolio:p.name,Capital:+p.capital,"Brokerage per order":+p.brokerage,"Other charges %":+(p.other_pct*100).toFixed(4),"Trade size % of capital":+(p.trade_pct??30),"Default lot size":+(p.lot_size??1)}))),"Settings");
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(N.map(n=>({Title:n.title,Type:n.tag,Details:n.body}))),"Plans and ideas");
+  XLSX.writeFile(wb,"Index-Premium-FULL-BACKUP-"+today()+".xlsx",{cellDates:true});msg("Full backup downloaded.")};
  $("cf").onchange=upload;
  if(!window.__wired){window.__wired=true;APP.addEventListener("click",async e=>{const t=e.target;
   if(t.dataset.del){if(!confirm("Delete this trade?"))return;const r=await sb.from("trades").delete().eq("id",t.dataset.del);if(r.error&&bad(r.error))return;await done("Deleted.")}
@@ -118,6 +127,19 @@ async function upload(e){
   else{const have={};T.forEach(t=>{const k=key({trade_date:t.trade_date,strike:t.strike,qty:t.qty==null?null:+t.qty,entry_price:t.entry_price==null?null:+t.entry_price,exit_price:t.exit_price==null?null:+t.exit_price,active:t.active});have[k]=(have[k]||0)+1});rows=out.filter(o=>{const k=key(o);if(have[k]>0){have[k]--;return false}return true})}
   for(let i=0;i<rows.length;i+=300){const r=await sb.from("trades").insert(rows.slice(i,i+300));if(r.error&&bad(r.error))return}
   e.target.value="";await done(rows.length+" trades added from the file.")}catch(err){bad(err)}
+}
+const XCOLS=["Date","Strike","Qty","Entry Price","Exit Price","TSL Hit Points","Buy Value","Sell Value","Points","Gross P&L","Charges","Net P&L","Status","Cumulative Net P&L","Equity","Notes"];
+const dd=s=>new Date(s+"T12:00:00"),today=()=>new Date().toISOString().slice(0,10),fnm=s=>String(s).replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"")||"portfolio";
+function tradeRows(list,p){
+ const keep=S;S=p;let cum=0;
+ try{return list.slice().sort((a,b)=>a.trade_date<b.trade_date?-1:a.trade_date>b.trade_date?1:a.id-b.id).map(t=>{const c=calc(t);
+  if(c.off)return{Date:dd(t.trade_date),Strike:t.strike,"TSL Hit Points":"NOT ACTIVE",Status:"Not active",Notes:t.notes||""};
+  cum+=c.net;return{Date:dd(t.trade_date),Strike:t.strike,Qty:c.q,"Entry Price":c.en,"Exit Price":c.ex,"TSL Hit Points":c.tsl,"Buy Value":c.buy,"Sell Value":c.sell,Points:c.pts,"Gross P&L":c.gross,Charges:+c.ch.toFixed(2),"Net P&L":+c.net.toFixed(2),Status:c.st,"Cumulative Net P&L":+cum.toFixed(2),Equity:+((+p.capital)+cum).toFixed(2),Notes:t.notes||""}})}
+ finally{S=keep}
+}
+function addSheet(wb,name,list,p){
+ const base=String(name).replace(/[:\\\/?*\[\]]/g,"").slice(0,28)||"Sheet";let k=base,i=2;while(wb.SheetNames.includes(k))k=base+" "+i++;
+ const ws=XLSX.utils.json_to_sheet(tradeRows(list,p),{header:XCOLS,cellDates:true,dateNF:"yyyy-mm-dd"});ws["!cols"]=XCOLS.map((c,j)=>({wch:j===1?30:j===15?24:14}));XLSX.utils.book_append_sheet(wb,ws,k);
 }
 async function addPortfolio(){
  const n=(prompt("Name for the new capital section, e.g. ₹50 Lakh")||"").trim();if(!n)return;
