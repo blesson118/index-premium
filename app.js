@@ -86,7 +86,7 @@ function wireAdmin(){
   const amt=S.capital*pc/100,raw=amt/en,q=Math.floor(raw/lot)*lot;
   $("qh").textContent=q>0?`Auto qty: ${pc}% of ${R(S.capital)} = ${R(amt)} ÷ ${en} = ${Math.floor(raw)}, rounded down to ${q}${lot>1?" ("+q/lot+" lots of "+lot+")":""}. You can type your own qty.`:"Entry price is too high for even one lot at this trade size.";
   if(q>0&&!$("f_q").dataset.m)$("f_q").value=q;ba()};
- $("f_en").oninput=auto;$("f_l").oninput=auto;$("f_q").oninput=()=>{$("f_q").dataset.m=$("f_q").value?"1":"";ba()};
+ $("f_en").oninput=auto;$("f_l").oninput=()=>{delete $("f_q").dataset.m;auto()};$("f_q").oninput=()=>{$("f_q").dataset.m=$("f_q").value?"1":"";ba()};
  let BUSY=false;$("ts").onclick=async()=>{if(BUSY)return;BUSY=true;try{await saveTrade()}finally{BUSY=false}};
  const saveTrade=async()=>{const g=k=>$(k).value.trim(),off=$("f_a").checked;
   if(!g("f_d")||!g("f_s")){msg("Enter the date and strike.");return}
