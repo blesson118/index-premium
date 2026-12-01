@@ -9,6 +9,7 @@ const fd=d=>new Date(d+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",mo
 const msg=t=>{const e=$("st");if(e)e.textContent=t};
 const tbl=(el,h,d,fn)=>{$(el).innerHTML="<tr>"+h.map(x=>`<th>${x}</th>`).join("")+"</tr>"+d.map(fn).join("")};
 
+const noteCell=n=>{n=(n||"").trim();if(!n)return'<td class="nt mu">–</td>';if(n.length<=70)return`<td class="nt">${esc(n)}</td>`;return`<td class="nt"><span class="s">${esc(n.slice(0,70))}… </span><span class="f" hidden>${esc(n)} </span><button class="rm" data-rm="1">Read more</button></td>`};
 function calc(t){
  if(!t.active||t.qty==null||t.entry_price==null||t.exit_price==null)return{...t,off:true};
  const q=+t.qty,en=+t.entry_price,ex=+t.exit_price,buy=q*en,sell=q*ex,gross=sell-buy,ch=2*S.brokerage+sell*S.other_pct;
@@ -37,13 +38,13 @@ function shell(){
 }
 function render(){
  const rows=T.map(calc),tr=rows.filter(r=>!r.off),CAP=+S.capital||1;
- $("tp").textContent="Using "+(+(S.trade_pct??30))+"% of capital per trade";$("upd").textContent=S.updated_at?new Date(S.updated_at).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"–";
+ $("tp").textContent="Using "+(+(S.trade_pct??30))+"% of capital per trade ("+R(S.capital*(+(S.trade_pct??30))/100)+")";$("upd").textContent=S.updated_at?new Date(S.updated_at).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"–";
  const sum=(a,k)=>a.reduce((x,y)=>x+y[k],0),gross=sum(tr,"gross"),ch=sum(tr,"ch"),net=sum(tr,"net"),pts=sum(tr,"pts"),tsl=sum(tr,"tsl");
  const wins=tr.filter(r=>r.st==="Profit"),loss=tr.filter(r=>r.st==="Loss"),be=tr.filter(r=>r.st==="Breakeven");
  const gw=sum(wins,"gross"),gl=Math.abs(sum(loss,"gross")),n=tr.length||1;
  let cum=0,pk=0,dd=0;const eq=tr.map(r=>{cum+=r.net;pk=Math.max(pk,cum);dd=Math.min(dd,cum-pk);return{d:r.trade_date,v:CAP+cum}});
  const best=tr.length?Math.max(...tr.map(r=>r.gross)):0,worst=tr.length?Math.min(...tr.map(r=>r.gross)):0;
- const kp=[["Starting capital",R(CAP),""],["Gross P&L",SG(gross),C(gross)],["Total charges",R(ch),"dn"],["Net P&L",SG(net),C(net)],["Return on capital",(net>=0?"+":"−")+(Math.abs(net)/CAP*100).toFixed(1)+"%",C(net)],["Ending equity",R(CAP+net),""],["Points moved",P(pts),C(pts)],["Booked TSL points",P(tsl),C(tsl)],["Total trades",tr.length,""],["Wins",wins.length,"up"],["Losses",loss.length,"dn"],["Win rate",tr.length?(wins.length/tr.length*100).toFixed(1)+"%":"–",""],["Avg points / trade",(pts/n).toFixed(1),""],["TSL points / trade",(tsl/n).toFixed(1),""],["Profit factor",gl?(gw/gl).toFixed(2):"–",""],["Avg winning trade",R(gw/(wins.length||1)),"up"],["Avg losing trade",SG(-gl/(loss.length||1)),"dn"],["Best trade",SG(best),"up"],["Worst trade",SG(worst),"dn"],["Max drawdown",R(Math.abs(dd)),"dn"]];
+ const kp=[["Starting capital",R(CAP),""],["Gross P&L",SG(gross),C(gross)],["Total charges",R(ch),"dn"],["Net P&L",SG(net),C(net)],["Return on capital",(net>=0?"+":"−")+(Math.abs(net)/CAP*100).toFixed(1)+"%",C(net)],["Ending equity",R(CAP+net),""],["Points moved",P(pts),C(pts)],["Booked TSL points",P(tsl),C(tsl)],["Total trades",tr.length,""],["Wins",wins.length,"up"],["Losses",loss.length,"dn"],["Win rate",tr.length?(wins.length/tr.length*100).toFixed(1)+"%":"–",""],["Avg points / trade",(pts/n).toFixed(1),""],["TSL points / trade",(tsl/n).toFixed(1),""],["Profit factor",gl?(gw/gl).toFixed(2):"–",""],["Avg winning trade",R(gw/(wins.length||1)),"up"],["Avg losing trade",loss.length?SG(-gl/loss.length):"–",loss.length?"dn":""],["Best trade",SG(best),C(best)],["Worst trade",SG(worst),C(worst)],["Max drawdown",R(Math.abs(dd)),"dn"]];
  $("kpi").innerHTML=kp.map(([k,v,c])=>`<div class="c" style="margin:0"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`).join("");
  if(eq.length){const W=900,H=280,Pd=50,vs=eq.map(e=>e.v).concat(CAP),mn=Math.min(...vs),mx=Math.max(...vs),x=i=>Pd+i*(W-Pd-10)/Math.max(eq.length-1,1),y=v=>H-24-(v-mn)/((mx-mn)||1)*(H-44);
   $("eq").innerHTML=`<svg viewBox="0 0 ${W} ${H}"><line x1="${Pd}" x2="${W-10}" y1="${y(CAP)}" y2="${y(CAP)}" stroke="var(--bd)" stroke-dasharray="4"/><polyline fill="none" stroke="var(--ac)" stroke-width="2.5" points="${eq.map((e,i)=>x(i)+","+y(e.v)).join(" ")}"/><text x="4" y="${y(mx)+4}" font-size="11" fill="var(--mu)">${R(mx)}</text><text x="4" y="${y(mn)+4}" font-size="11" fill="var(--mu)">${R(mn)}</text><text x="${Pd}" y="${H-4}" font-size="11" fill="var(--mu)">${fd(eq[0].d)}</text><text x="${W-10}" y="${H-4}" font-size="11" text-anchor="end" fill="var(--mu)">${fd(eq[eq.length-1].d)}</text></svg>`}else $("eq").textContent="No trades yet.";
@@ -51,9 +52,9 @@ function render(){
  tbl("tb",["Status","Trades","Net points","Gross P&L","Net P&L"],bd,([s,a])=>`<tr><td>${s}</td><td>${a.length}</td><td class="${C(sum(a,"pts"))}">${P(sum(a,"pts"))}</td><td class="${C(sum(a,"gross"))}">${SG(sum(a,"gross"))}</td><td class="${C(sum(a,"net"))}"><b>${SG(sum(a,"net"))}</b></td></tr>`);
  const sel=$("mf").value,months=[...new Set(rows.map(r=>r.trade_date.slice(0,7)))],f=$("mf").value;
  $("mf").innerHTML='<option value="">All months</option>'+months.map(m=>`<option${m===sel?" selected":""}>${m}</option>`).join("");
- tbl("tl",["Date","Strike","Qty","Buy price","Exit price","Buy value","Sell value","TSL pts","Points","Gross P&L","Charges","Net P&L","Status"].concat(ADMIN?[""]:[]),rows.filter(r=>!sel||r.trade_date.startsWith(sel)).reverse(),r=>r.off
-  ?`<tr class="off"><td>${fd(r.trade_date)}</td><td>${esc(r.strike)}</td><td colspan="11">Not active</td>${ADMIN?`<td>${act(r.id)}</td>`:""}</tr>`
-  :`<tr><td>${fd(r.trade_date)}</td><td>${esc(r.strike)}</td><td>${r.q}</td><td>${r.en}</td><td>${r.ex}</td><td>${R(r.buy)}</td><td>${R(r.sell)}</td><td>${P(r.tsl)}</td><td class="${C(r.pts)}">${P(r.pts)}</td><td class="${C(r.gross)}">${SG(r.gross)}</td><td>${R(r.ch)}</td><td class="${C(r.net)}"><b>${SG(r.net)}</b></td><td>${r.st}</td>${ADMIN?`<td>${act(r.id)}</td>`:""}</tr>`);
+ tbl("tl",["Date","Strike","Qty","Buy price","Exit price","Buy value","Sell value","TSL pts","Points","Gross P&L","Charges","Net P&L","Status","Trade note"].concat(ADMIN?[""]:[]),rows.filter(r=>!sel||r.trade_date.startsWith(sel)).reverse(),r=>r.off
+  ?`<tr class="off"><td>${fd(r.trade_date)}</td><td>${esc(r.strike)}</td><td colspan="11">Not active</td>${noteCell(r.notes)}${ADMIN?`<td>${act(r.id)}</td>`:""}</tr>`
+  :`<tr><td>${fd(r.trade_date)}</td><td>${esc(r.strike)}</td><td>${r.q}</td><td>${r.en}</td><td>${r.ex}</td><td>${R(r.buy)}</td><td>${R(r.sell)}</td><td>${P(r.tsl)}</td><td class="${C(r.pts)}">${P(r.pts)}</td><td class="${C(r.gross)}">${SG(r.gross)}</td><td>${R(r.ch)}</td><td class="${C(r.net)}"><b>${SG(r.net)}</b></td><td>${r.st}</td>${noteCell(r.notes)}${ADMIN?`<td>${act(r.id)}</td>`:""}</tr>`);
  const grp=k=>{const m={};tr.forEach(r=>{(m[k(r.trade_date)]=m[k(r.trade_date)]||[]).push(r)});return Object.entries(m).map(([k,a])=>({k,n:a.length,w:a.filter(x=>x.st==="Profit").length,pt:sum(a,"pts"),ts:sum(a,"tsl"),net:sum(a,"net")})).reverse()};
  const sm=(el,lab,k,lf)=>tbl(el,[lab,"Trades","Win rate","Points","TSL pts","Net P&L","Return %"],grp(k),g=>`<tr><td>${lf(g.k)}</td><td>${g.n}</td><td>${Math.round(g.w/g.n*100)}%</td><td class="${C(g.pt)}">${P(g.pt)}</td><td>${P(g.ts)}</td><td class="${C(g.net)}"><b>${SG(g.net)}</b></td><td class="${C(g.net)}">${g.net>0?"+":""}${(g.net/CAP*100).toFixed(1)}%</td></tr>`);
  const wkOf=d=>{const t=new Date(d+"T00:00:00");t.setDate(t.getDate()-((t.getDay()+6)%7));return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")};
@@ -63,8 +64,9 @@ function render(){
 const act=id=>`<button class="ed" data-ed="${id}">Edit</button> <button class="x" data-del="${id}">✕</button>`;
 
 /* ---------------- admin ---------------- */
-function adminPanel(){return`<div class="c ep"><p class="k" style="text-transform:none">You are editing: <b>${esc(S.name)}</b> (use the buttons above to switch portfolio)</p><h3>Add or edit a trade</h3><div class="fg"><input type="date" id="f_d"><input id="f_s" placeholder="Strike, e.g. SENSEX 3RD DEC 84000 CE"><input type="number" id="f_q" placeholder="Qty"><input type="number" step="any" id="f_en" placeholder="Entry price"><input type="number" step="any" id="f_ex" placeholder="Exit price"><input type="number" id="f_l" placeholder="Lot size"><input type="number" step="any" id="f_t" placeholder="TSL hit points"><input id="f_n" placeholder="Notes (optional)"><label style="align-self:center"><input type="checkbox" id="f_a" style="width:auto"> Not active</label></div>
-<p id="qh" class="k" style="text-transform:none;margin:0 0 4px"></p><p id="ba" style="margin:0 0 10px;font-weight:600"></p><button class="btn p" id="ts">Save trade</button> <button class="btn" id="tc" hidden>Cancel edit</button>
+function adminPanel(){return`<div class="c ep"><p class="k" style="text-transform:none">You are editing: <b>${esc(S.name)}</b> (use the buttons above to switch portfolio)</p><h3>Add or edit a trade</h3><div class="fg"><input type="date" id="f_d"><input id="f_s" placeholder="Strike, e.g. SENSEX 3RD DEC 84000 CE"><input type="number" id="f_q" placeholder="Qty"><input type="number" step="any" id="f_en" placeholder="Entry price"><input type="number" step="any" id="f_ex" placeholder="Exit price"><input type="number" id="f_l" placeholder="Lot size"><input type="number" step="any" id="f_t" placeholder="TSL hit points"><textarea id="f_n" rows="2" placeholder="Trade note (optional)"></textarea><label style="align-self:center"><input type="checkbox" id="f_a" style="width:auto"> Not active</label></div>
+<p id="qh" class="k" style="text-transform:none;margin:0 0 4px"></p><p id="ba" style="margin:0 0 10px;font-weight:600"></p><div id="cp" style="margin:0 0 10px"><div class="k" style="text-transform:none">Also add this trade to (qty is recalculated for each section’s own capital, using the lot size above):</div><div style="display:flex;gap:14px;flex-wrap:wrap;margin:4px 0">${PF.filter(p=>p.id!==CUR).map(p=>`<label><input type="checkbox" class="cc" value="${p.id}" checked style="width:auto"> ${esc(p.name)}</label>`).join("")||'<span class="mu">No other sections yet.</span>'}</div><p id="cpv" class="k" style="text-transform:none;margin:0"></p></div>
+<button class="btn p" id="ts">Save trade</button> <button class="btn" id="tc" hidden>Cancel edit</button>
 <h3>Upload Excel / CSV</h3><p class="k" style="text-transform:none">Same layout as your sheet: Date, Strike, Qty, Entry Price, Exit Price, TSL Hit Points. Other columns are ignored and recalculated.</p>
 <div class="fg"><input type="file" id="cf" accept=".xlsx,.xls,.csv"><select id="cm"><option value="a">Add only new trades</option><option value="r">Replace all trades</option></select></div>
 <h3>Download Excel</h3><p class="k" style="text-transform:none">Saves your trades as an Excel file, in the same layout as the upload. Use the full backup now and then to keep a safe copy.</p><button class="btn" id="dx1">Download this portfolio</button> <button class="btn" id="dx2">Download full backup (all portfolios)</button>
@@ -78,10 +80,14 @@ const bad=e=>{msg("Error: "+(e.message||e));return true};
 function wireAdmin(){
  $("so").onclick=async()=>{await sb.auth.signOut();location.reload()};
  $("s_n").value=S.name;$("s_c").value=S.capital;$("s_t").value=S.trade_pct??30;$("s_l").value=S.lot_size??1;$("s_b").value=S.brokerage;$("s_p").value=+(S.other_pct*100).toFixed(4);
- const clr=()=>{["f_d","f_s","f_q","f_en","f_ex","f_t","f_n"].forEach(k=>$(k).value="");$("f_a").checked=false;EDIT=null;$("tc").hidden=true;$("ts").textContent="Save trade";delete $("f_q").dataset.m;$("qh").textContent="";$("ba").textContent="";$("f_l").value=S.lot_size||1};
+ const clr=()=>{["f_d","f_s","f_q","f_en","f_ex","f_t","f_n"].forEach(k=>$(k).value="");$("f_a").checked=false;EDIT=null;$("tc").hidden=true;$("ts").textContent="Save trade";delete $("f_q").dataset.m;$("qh").textContent="";$("ba").textContent="";$("f_l").value=S.lot_size||1;$("cp").hidden=false;cpv()};
  $("tc").onclick=clr;
  $("f_l").value=S.lot_size||1;
- const ba=()=>{const q=+$("f_q").value,en=+$("f_en").value;$("ba").textContent=q&&en?"Buying amount: "+R(q*en)+" ("+(q*en/S.capital*100).toFixed(1)+"% of capital)":""};
+ const cpv=()=>{const el=$("cpv");if(!el)return;const en=+$("f_en").value,lot=+$("f_l").value||1,off=$("f_a").checked,picks=[...document.querySelectorAll(".cc:checked")].map(c=>PF.find(p=>p.id===+c.value)).filter(Boolean);
+  if(!picks.length||(!off&&!(en>0))){el.textContent="";return}
+  el.textContent="Copies: "+picks.map(p=>{if(off)return p.name+": not active";const q=Math.floor(p.capital*(+(p.trade_pct??30))/100/en/lot)*lot;return q>0?p.name+": "+q+" qty ("+R(q*en)+")":p.name+": too small for one lot, will be skipped"}).join("  ·  ")};
+ document.querySelectorAll(".cc").forEach(c=>c.onchange=cpv);$("f_a").onchange=cpv;
+ const ba=()=>{cpv();const q=+$("f_q").value,en=+$("f_en").value;$("ba").textContent=q&&en?"Buying amount: "+R(q*en)+" ("+(q*en/S.capital*100).toFixed(1)+"% of capital)":""};
  const auto=()=>{const en=+$("f_en").value,pc=+(S.trade_pct??30),lot=+$("f_l").value||1;
   if(!en||en<=0){$("qh").textContent="";ba();return}
   const amt=S.capital*pc/100,raw=amt/en,q=Math.floor(raw/lot)*lot;
@@ -93,8 +99,14 @@ function wireAdmin(){
   if(!g("f_d")||!g("f_s")){msg("Enter the date and strike.");return}
   if(!off&&(g("f_q")===""||g("f_en")===""||g("f_ex")==="")){msg("Enter qty, entry and exit, or tick Not active.");return}
   const o={portfolio_id:CUR,trade_date:g("f_d"),strike:g("f_s"),active:!off,qty:off?null:+g("f_q"),entry_price:off?null:+g("f_en"),exit_price:off?null:+g("f_ex"),tsl_points:+g("f_t")||0,notes:g("f_n")};
-  const r=EDIT?await sb.from("trades").update(o).eq("id",EDIT):await sb.from("trades").insert(o);
-  if(r.error&&bad(r.error))return;clr();await done("Saved. Live now.")};
+  const rows=[o],info=[];
+  if(!EDIT){const lot=+$("f_l").value||1,en=+g("f_en");
+   [...document.querySelectorAll(".cc:checked")].forEach(c=>{const p=PF.find(x=>x.id===+c.value);if(!p)return;
+    if(off){rows.push({...o,portfolio_id:p.id});info.push(p.name);return}
+    const q=Math.floor(p.capital*(+(p.trade_pct??30))/100/en/lot)*lot;
+    if(q>0){rows.push({...o,portfolio_id:p.id,qty:q});info.push(p.name+" ("+q+" qty)")}else info.push(p.name+" skipped, too small for one lot")})}
+  const r=EDIT?await sb.from("trades").update(o).eq("id",EDIT):await sb.from("trades").insert(rows);
+  if(r.error&&bad(r.error))return;clr();await done("Saved."+(info.length?" Also copied to: "+info.join(", ")+".":" Live now."))};
  $("an").onclick=async()=>{if(!$("n_t").value.trim())return;const r=await sb.from("notes").insert({title:$("n_t").value.trim(),tag:$("n_g").value,body:$("n_b").value.trim()});if(r.error&&bad(r.error))return;await done("Note added.")};
  $("ss").onclick=async()=>{const r=await sb.from("portfolios").update({name:$("s_n").value.trim()||S.name,capital:+$("s_c").value,trade_pct:+$("s_t").value||30,lot_size:+$("s_l").value||1,brokerage:+$("s_b").value,other_pct:+$("s_p").value/100}).eq("id",CUR);if(r.error&&bad(r.error))return;await done("Settings saved.")};
  $("pd").onclick=async()=>{if(PF.length<2){msg("You need at least one portfolio.");return}if(!confirm("Delete the portfolio "+S.name+" and ALL its trades?"))return;const r=await sb.from("portfolios").delete().eq("id",CUR);if(r.error&&bad(r.error))return;CUR=null;location.hash="";await done("Portfolio deleted.")};
@@ -110,7 +122,7 @@ function wireAdmin(){
  if(!window.__wired){window.__wired=true;APP.addEventListener("click",async e=>{const t=e.target;
   if(t.dataset.del){if(!confirm("Delete this trade?"))return;const r=await sb.from("trades").delete().eq("id",t.dataset.del);if(r.error&&bad(r.error))return;await done("Deleted.")}
   if(t.dataset.dn){if(!confirm("Delete this note?"))return;const r=await sb.from("notes").delete().eq("id",t.dataset.dn);if(r.error&&bad(r.error))return;await done("Deleted.")}
-  if(t.dataset.ed){const x=T.find(r=>String(r.id)===t.dataset.ed);EDIT=x.id;$("f_d").value=x.trade_date;$("f_s").value=x.strike;$("f_q").value=x.qty??"";$("f_en").value=x.entry_price??"";$("f_ex").value=x.exit_price??"";$("f_t").value=x.tsl_points??"";$("f_n").value=x.notes||"";$("f_a").checked=!x.active;$("tc").hidden=false;$("ts").textContent="Update trade";$("f_q").dataset.m="1";ba();scrollTo({top:0,behavior:"smooth"})}})}
+  if(t.dataset.ed){const x=T.find(r=>String(r.id)===t.dataset.ed);EDIT=x.id;$("f_d").value=x.trade_date;$("f_s").value=x.strike;$("f_q").value=x.qty??"";$("f_en").value=x.entry_price??"";$("f_ex").value=x.exit_price??"";$("f_t").value=x.tsl_points??"";$("f_n").value=x.notes||"";$("f_a").checked=!x.active;$("tc").hidden=false;$("ts").textContent="Update trade";$("cp").hidden=true;$("f_q").dataset.m="1";ba();scrollTo({top:0,behavior:"smooth"})}})}
 }
 const iso=d=>{const x=new Date(d.getTime()+43200000);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
 async function upload(e){
@@ -121,7 +133,7 @@ async function upload(e){
   const h=a[hi].map(nm),ix=n=>h.indexOf(n),num=v=>v===null||v===""||isNaN(+v)?null:+v,out=[];
   a.slice(hi+1).forEach(r=>{let d=r[ix("date")];if(!d||!r[ix("strike")])return;d=d instanceof Date?iso(d):String(d).slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){const p=new Date(d);if(isNaN(p))return;d=iso(p)}
    const q=num(r[ix("qty")]),en=num(r[ix("entry price")]),ex=num(r[ix("exit price")]),ok=q!==null&&en!==null&&ex!==null;
-   out.push({portfolio_id:CUR,trade_date:d,strike:String(r[ix("strike")]).replace(/\s+/g," ").trim(),active:ok,qty:ok?q:null,entry_price:ok?en:null,exit_price:ok?ex:null,tsl_points:ok?(num(r[ix("tsl hit points")])||0):0,notes:""})});
+   out.push({portfolio_id:CUR,trade_date:d,strike:String(r[ix("strike")]).replace(/\s+/g," ").trim(),active:ok,qty:ok?q:null,entry_price:ok?en:null,exit_price:ok?ex:null,tsl_points:ok?(num(r[ix("tsl hit points")])||0):0,notes:String(r[ix("notes")]||"").trim()})});
   const key=o=>[o.trade_date,o.strike,o.qty,o.entry_price,o.exit_price,o.active].join("|");let rows=out;
   if($("cm").value==="r"){if(!confirm("Replace ALL trades in "+S.name+" with the "+out.length+" rows in this file?")){e.target.value="";msg("");return}const d=await sb.from("trades").delete().eq("portfolio_id",CUR);if(d.error&&bad(d.error))return}
   else{const have={};T.forEach(t=>{const k=key({trade_date:t.trade_date,strike:t.strike,qty:t.qty==null?null:+t.qty,entry_price:t.entry_price==null?null:+t.entry_price,exit_price:t.exit_price==null?null:+t.exit_price,active:t.active});have[k]=(have[k]||0)+1});rows=out.filter(o=>{const k=key(o);if(have[k]>0){have[k]--;return false}return true})}
@@ -152,5 +164,6 @@ function loginView(){
  const go=async()=>{const{error}=await sb.auth.signInWithPassword({email:$("le").value.trim(),password:$("lp").value});if(error){$("lm").textContent="Wrong email or password.";return}AUTH=true;load()};
  $("lb").onclick=go;$("lp").onkeydown=e=>{if(e.key==="Enter")go()};
 }
+document.addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;const c=b.parentNode,s=c.querySelector(".s"),f=c.querySelector(".f"),open=f.hidden;f.hidden=!open;s.hidden=open;b.textContent=open?"Show less":"Read more"});
 (async()=>{if(ADMIN){const{data}=await sb.auth.getSession();AUTH=!!data.session;if(!AUTH){loginView();return}}load()})();
 })();
