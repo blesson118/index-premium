@@ -1,7 +1,7 @@
 (()=>{
 const $=id=>document.getElementById(id),APP=$("app"),ADMIN=!!window.IS_ADMIN;
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-let S={name:"",capital:500000,brokerage:20,other_pct:0.001,updated_at:null},T=[],N=[],PF=[],CUR=null,EDIT=null,TAB="ov",AUTH=false;
+let S={name:"",capital:500000,brokerage:20,other_pct:0.001,updated_at:null},T=[],N=[],PF=[],LOT=[],LOTERR=false,CUR=null,EDIT=null,TAB="ov",AUTH=false;
 const R=l=>"₹"+Math.round(l).toLocaleString("en-IN"),SG=x=>(x>=0?"+":"−")+R(Math.abs(x)),C=x=>x>=0?"up":"dn";
 const P=x=>(x>0?"+":x<0?"−":"")+Math.abs(x).toLocaleString("en-IN",{maximumFractionDigits:1});
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -9,6 +9,9 @@ const fd=d=>new Date(d+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",mo
 const msg=t=>{const e=$("st");if(e)e.textContent=t};
 const tbl=(el,h,d,fn)=>{$(el).innerHTML="<tr>"+h.map(x=>`<th>${x}</th>`).join("")+"</tr>"+d.map(fn).join("")};
 
+const normU=s=>String(s==null?"":s).toUpperCase().replace(/[^A-Z0-9&]/g,"");
+const lotFor=st=>{const s=normU(st);let best=null;LOT.forEach(l=>{const n=normU(l.name);if(n&&s.startsWith(n)&&(!best||n.length>normU(best.name).length))best=l});return best?{lot:+best.lot,name:best.name}:null};
+const instKey=st=>{const m=lotFor(st);return m?normU(m.name):((normU(st).match(/^[A-Z&]+/)||[st])[0])};
 const noteCell=n=>{n=(n||"").trim();if(!n)return'<td class="nt mu">–</td>';if(n.length<=70)return`<td class="nt">${esc(n)}</td>`;return`<td class="nt"><span class="s">${esc(n.slice(0,70))}… </span><span class="f" hidden>${esc(n)} </span><button class="rm" data-rm="1">Read more</button></td>`};
 function calc(t){
  if(!t.active||t.qty==null||t.entry_price==null||t.exit_price==null)return{...t,off:true};
@@ -21,7 +24,9 @@ async function load(){
  PF=pr.data;const h=+location.hash.slice(1);if(!PF.find(p=>p.id===CUR))CUR=(PF.find(p=>p.id===h)||PF[0]).id;
  const[a,b]=await Promise.all([sb.from("trades").select("*").eq("portfolio_id",CUR).order("trade_date").order("id").range(0,4999),sb.from("notes").select("*").order("id",{ascending:false})]);
  if(a.error||b.error){APP.innerHTML=`<p class="sub">Could not load data. Check config.js and your Supabase setup.</p>`;return}
- T=a.data;N=b.data;S=PF.find(p=>p.id===CUR);shell();render();
+ T=a.data;N=b.data;S=PF.find(p=>p.id===CUR);
+ if(ADMIN){const ls=await sb.from("lot_sizes").select("*").order("name");LOTERR=!!ls.error;LOT=ls.error?[]:ls.data}
+ shell();render();
 }
 function shell(){
  APP.innerHTML=`<div class="top"><div><h1>Index Premium</h1><p class="tp" id="tp"></p><p class="sub">Index options trading performance · Results, plans and ideas · Last updated <span id="upd"></span></p></div>${ADMIN?'<button class="btn" id="so">Sign out</button>':""}</div>
@@ -67,8 +72,10 @@ const act=id=>`<button class="ed" data-ed="${id}">Edit</button> <button class="x
 function adminPanel(){return`<div class="c ep"><p class="k" style="text-transform:none">You are editing: <b>${esc(S.name)}</b> (use the buttons above to switch portfolio)</p><h3>Add or edit a trade</h3><div class="fg"><input type="date" id="f_d"><input id="f_s" placeholder="Strike, e.g. SENSEX 3RD DEC 84000 CE"><input type="number" id="f_q" placeholder="Qty"><input type="number" step="any" id="f_en" placeholder="Entry price"><input type="number" step="any" id="f_ex" placeholder="Exit price"><input type="number" id="f_l" placeholder="Lot size"><input type="number" step="any" id="f_t" placeholder="TSL hit points"><textarea id="f_n" rows="2" placeholder="Trade note (optional)"></textarea><label style="align-self:center"><input type="checkbox" id="f_a" style="width:auto"> Not active</label></div>
 <p id="qh" class="k" style="text-transform:none;margin:0 0 4px"></p><p id="ba" style="margin:0 0 10px;font-weight:600"></p><div id="cp" style="margin:0 0 10px"><div class="k" style="text-transform:none">Also add this trade to (qty is recalculated for each section’s own capital, using the lot size above):</div><div style="display:flex;gap:14px;flex-wrap:wrap;margin:4px 0">${PF.filter(p=>p.id!==CUR).map(p=>`<label><input type="checkbox" class="cc" value="${p.id}" checked style="width:auto"> ${esc(p.name)}</label>`).join("")||'<span class="mu">No other sections yet.</span>'}</div><p id="cpv" class="k" style="text-transform:none;margin:0"></p></div>
 <button class="btn p" id="ts">Save trade</button> <button class="btn" id="tc" hidden>Cancel edit</button>
-<h3>Upload Excel / CSV</h3><p class="k" style="text-transform:none">Same layout as your sheet: Date, Strike, Qty, Entry Price, Exit Price, TSL Hit Points. Other columns are ignored and recalculated. Optional column: <b>Lot Size</b> (per trade), used when you choose to recalculate the qty.</p>
+<h3>Upload Excel / CSV</h3><p class="k" style="text-transform:none">Same layout as your sheet: Date, Strike, Qty, Entry Price, Exit Price, TSL Hit Points. Other columns are ignored and recalculated. Optional column: <b>Lot Size</b>. When recalculating, each trade’s lot size comes from its own Lot Size cell; if that is empty, from another row of the same instrument in the file; then from your lot size list; then from the box below.</p>
 <div class="fg"><input type="file" id="cf" accept=".xlsx,.xls,.csv"><select id="cm"><option value="a">Add only new trades</option><option value="r">Replace all trades</option></select><select id="cq"><option value="f">Use the qty from the file</option><option value="c">Recalculate qty for this section (${+(S.trade_pct??30)}% of its capital)</option></select><input type="number" id="cl" placeholder="Lot size for recalculation"></div>
+<h3>Lot sizes by instrument</h3><p class="k" style="text-transform:none">Type the instrument at the start of the strike (for example SENSEX) and the lot size fills in by itself. Change a number to edit it. Exchanges revise lot sizes from time to time, so keep this list up to date. For a stock option not on the list, type the lot size yourself, or add it here once.</p>
+<div id="lotl"></div><div class="fg"><input id="ln" placeholder="Instrument, e.g. BOSCHLTD"><input type="number" id="ll" placeholder="Lot size"></div><button class="btn" id="la">Add / update</button>
 <h3>Download Excel</h3><p class="k" style="text-transform:none">Saves your trades as an Excel file, in the same layout as the upload. Use the full backup now and then to keep a safe copy.</p><button class="btn" id="dx1">Download this portfolio</button> <button class="btn" id="dx2">Download full backup (all portfolios)</button>
 <h3>This portfolio: name, capital and charges</h3><div class="fg"><input id="s_n" placeholder="Page name"><input type="number" id="s_c" placeholder="Starting capital ₹"><input type="number" step="any" id="s_t" placeholder="Trade size, % of capital"><input type="number" id="s_l" placeholder="Default lot size (1 = no rounding)"><input type="number" step="any" id="s_b" placeholder="Brokerage per order ₹"><input type="number" step="any" id="s_p" placeholder="Other charges % of sell value"></div><button class="btn" id="ss">Save settings</button>
 <h3>Delete this capital section</h3><p class="k" style="text-transform:none">Removes this page and all its trades. To add a new capital section, use the + button at the top.</p><button class="btn" id="pd">Delete this capital section</button>
@@ -80,7 +87,7 @@ const bad=e=>{msg("Error: "+(e.message||e));return true};
 function wireAdmin(){
  $("so").onclick=async()=>{await sb.auth.signOut();location.reload()};
  $("s_n").value=S.name;$("s_c").value=S.capital;$("cl").value=S.lot_size||1;$("s_t").value=S.trade_pct??30;$("s_l").value=S.lot_size??1;$("s_b").value=S.brokerage;$("s_p").value=+(S.other_pct*100).toFixed(4);
- const clr=()=>{["f_d","f_s","f_q","f_en","f_ex","f_t","f_n"].forEach(k=>$(k).value="");$("f_a").checked=false;EDIT=null;$("tc").hidden=true;$("ts").textContent="Save trade";delete $("f_q").dataset.m;$("qh").textContent="";$("ba").textContent="";$("f_l").value=S.lot_size||1;$("cp").hidden=false;cpv()};
+ const clr=()=>{["f_d","f_s","f_q","f_en","f_ex","f_t","f_n"].forEach(k=>$(k).value="");$("f_a").checked=false;EDIT=null;$("tc").hidden=true;$("ts").textContent="Save trade";delete $("f_q").dataset.m;$("qh").textContent="";$("ba").textContent="";delete $("f_l").dataset.m;delete $("f_l").dataset.src;$("f_l").value=S.lot_size||1;$("cp").hidden=false;cpv()};
  $("tc").onclick=clr;
  $("f_l").value=S.lot_size||1;
  const cpv=()=>{const el=$("cpv");if(!el)return;const en=+$("f_en").value,lot=+$("f_l").value||1,off=$("f_a").checked,picks=[...document.querySelectorAll(".cc:checked")].map(c=>PF.find(p=>p.id===+c.value)).filter(Boolean);
@@ -92,8 +99,9 @@ function wireAdmin(){
   if(!en||en<=0){$("qh").textContent="";ba();return}
   const amt=S.capital*pc/100,raw=amt/en,q=Math.floor(raw/lot)*lot;
   $("qh").textContent=q>0?`Auto qty: ${pc}% of ${R(S.capital)} = ${R(amt)} ÷ ${en} = ${Math.floor(raw)}, rounded down to ${q}${lot>1?" ("+q/lot+" lots of "+lot+")":""}. You can type your own qty.`:"Entry price is too high for even one lot at this trade size.";
-  if(q>0&&!$("f_q").dataset.m)$("f_q").value=q;ba()};
- $("f_en").oninput=auto;$("f_l").oninput=()=>{delete $("f_q").dataset.m;auto()};$("f_q").oninput=()=>{$("f_q").dataset.m=$("f_q").value?"1":"";ba()};
+  if(q>0&&$("f_l").dataset.src)$("qh").textContent+=" Lot size "+lot+" is from your list ("+$("f_l").dataset.src+").";if(q>0&&!$("f_q").dataset.m)$("f_q").value=q;ba()};
+ $("f_en").oninput=auto;$("f_l").oninput=()=>{$("f_l").dataset.m="1";$("f_l").dataset.src="";delete $("f_q").dataset.m;auto()};
+ $("f_s").oninput=()=>{const m=lotFor($("f_s").value);$("f_l").dataset.src=m?m.name:"";if(!$("f_l").dataset.m)$("f_l").value=m?m.lot:(S.lot_size||1);auto()};$("f_q").oninput=()=>{$("f_q").dataset.m=$("f_q").value?"1":"";ba()};
  let BUSY=false;$("ts").onclick=async()=>{if(BUSY)return;BUSY=true;try{await saveTrade()}finally{BUSY=false}};
  const saveTrade=async()=>{const g=k=>$(k).value.trim(),off=$("f_a").checked;
   if(!g("f_d")||!g("f_s")){msg("Enter the date and strike.");return}
@@ -118,10 +126,15 @@ function wireAdmin(){
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(PF.map(p=>({Portfolio:p.name,Capital:+p.capital,"Brokerage per order":+p.brokerage,"Other charges %":+(p.other_pct*100).toFixed(4),"Trade size % of capital":+(p.trade_pct??30),"Default lot size":+(p.lot_size??1)}))),"Settings");
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(N.map(n=>({Title:n.title,Type:n.tag,Details:n.body}))),"Plans and ideas");
   XLSX.writeFile(wb,"Index-Premium-FULL-BACKUP-"+today()+".xlsx",{cellDates:true});msg("Full backup downloaded.")};
+ const drawLots=()=>{$("lotl").innerHTML=LOT.length?LOT.map(l=>`<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><b style="min-width:150px">${esc(l.name)}</b><input type="number" class="lv" data-id="${l.id}" value="${+l.lot}" style="width:110px"><button class="x" data-ld="${l.id}">✕</button></div>`).join(""):`<span class="mu">${LOTERR?"The lot size list is not set up yet. Run the lot size SQL in Supabase first.":"No instruments yet."}</span>`;
+  document.querySelectorAll(".lv").forEach(i=>i.onchange=async()=>{const l=+i.value;if(!(l>0)){msg("Lot size must be a number above 0.");return}const r=await sb.from("lot_sizes").update({lot:l}).eq("id",i.dataset.id);if(r.error&&bad(r.error))return;await done("Lot size updated.")})};
+ drawLots();
+ $("la").onclick=async()=>{const n=$("ln").value.trim().toUpperCase(),l=+$("ll").value;if(!n||!(l>0)){msg("Enter an instrument name and a lot size.");return}const r=await sb.from("lot_sizes").upsert({name:n,lot:l},{onConflict:"name"});if(r.error&&bad(r.error))return;await done("Lot size saved: "+n+" = "+l+".")};
  $("cf").onchange=upload;
  if(!window.__wired){window.__wired=true;APP.addEventListener("click",async e=>{const t=e.target;
   if(t.dataset.del){if(!confirm("Delete this trade?"))return;const r=await sb.from("trades").delete().eq("id",t.dataset.del);if(r.error&&bad(r.error))return;await done("Deleted.")}
   if(t.dataset.dn){if(!confirm("Delete this note?"))return;const r=await sb.from("notes").delete().eq("id",t.dataset.dn);if(r.error&&bad(r.error))return;await done("Deleted.")}
+  if(t.dataset.ld){if(!confirm("Remove this instrument from the lot size list?"))return;const r=await sb.from("lot_sizes").delete().eq("id",t.dataset.ld);if(r.error&&bad(r.error))return;await done("Removed from the list.")}
   if(t.dataset.ed){const x=T.find(r=>String(r.id)===t.dataset.ed);EDIT=x.id;$("f_d").value=x.trade_date;$("f_s").value=x.strike;$("f_q").value=x.qty??"";$("f_en").value=x.entry_price??"";$("f_ex").value=x.exit_price??"";$("f_t").value=x.tsl_points??"";$("f_n").value=x.notes||"";$("f_a").checked=!x.active;$("tc").hidden=false;$("ts").textContent="Update trade";$("cp").hidden=true;$("f_q").dataset.m="1";ba();scrollTo({top:0,behavior:"smooth"})}})}
 }
 const iso=d=>{const x=new Date(d.getTime()+43200000);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
@@ -131,10 +144,13 @@ async function upload(e){
   const nm=c=>String(c==null?"":c).trim().toLowerCase(),hi=a.findIndex(r=>r&&r.some(c=>nm(c)==="date")&&r.some(c=>nm(c)==="strike"));
   if(hi<0){msg("Could not find the Date and Strike headings in the file.");return}
   const h=a[hi].map(nm),ix=n=>h.indexOf(n),num=v=>v===null||v===""||isNaN(+v)?null:+v,out=[],recalc=$("cq").value==="c",dl=+$("cl").value||1;let small=0;
+  const raw=[];
   a.slice(hi+1).forEach(r=>{let d=r[ix("date")];if(!d||!r[ix("strike")])return;d=d instanceof Date?iso(d):String(d).slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){const p=new Date(d);if(isNaN(p))return;d=iso(p)}
-   const en=num(r[ix("entry price")]),ex=num(r[ix("exit price")]);let q=num(r[ix("qty")]);const ok=en!==null&&ex!==null&&(recalc||q!==null);
-   if(ok&&recalc){const lot=num(r[ix("lot size")])||dl,qq=Math.floor(S.capital*(+(S.trade_pct??30))/100/en/lot)*lot;if(!(qq>0)){small++;return}q=qq}
-   out.push({portfolio_id:CUR,trade_date:d,strike:String(r[ix("strike")]).replace(/\s+/g," ").trim(),active:ok,qty:ok?q:null,entry_price:ok?en:null,exit_price:ok?ex:null,tsl_points:ok?(num(r[ix("tsl hit points")])||0):0,notes:String(r[ix("notes")]||"").trim()})});
+   raw.push({d,st:String(r[ix("strike")]).replace(/\s+/g," ").trim(),en:num(r[ix("entry price")]),ex:num(r[ix("exit price")]),q:num(r[ix("qty")]),lc:num(r[ix("lot size")]),tsl:num(r[ix("tsl hit points")])||0,nt:String(r[ix("notes")]||"").trim()})});
+  const fileLot={};raw.forEach(x=>{if(x.lc>0)fileLot[instKey(x.st)]=x.lc});
+  raw.forEach(x=>{let q=x.q;const ok=x.en!==null&&x.ex!==null&&(recalc||q!==null);
+   if(ok&&recalc){const lot=(x.lc>0?x.lc:0)||fileLot[instKey(x.st)]||(lotFor(x.st)||{}).lot||dl,qq=Math.floor(S.capital*(+(S.trade_pct??30))/100/x.en/lot)*lot;if(!(qq>0)){small++;return}q=qq}
+   out.push({portfolio_id:CUR,trade_date:x.d,strike:x.st,active:ok,qty:ok?q:null,entry_price:ok?x.en:null,exit_price:ok?x.ex:null,tsl_points:ok?x.tsl:0,notes:x.nt})});
   if(recalc){const s=out.find(o=>o.active);if(!confirm("Recalculate the qty of "+out.length+" rows using "+(+(S.trade_pct??30))+"% of "+S.name+" capital ("+R(S.capital)+")?"+(s?"\nExample: "+s.strike+" → "+s.qty+" qty ("+R(s.qty*s.entry_price)+")":"")+(small?"\n"+small+" rows are too small for one lot and will be skipped.":""))){e.target.value="";msg("");return}}
   const key=o=>[o.trade_date,o.strike,recalc?"":o.qty,o.entry_price,o.exit_price,o.active].join("|");let rows=out;
   if($("cm").value==="r"){if(!confirm("Replace ALL trades in "+S.name+" with the "+out.length+" rows in this file?")){e.target.value="";msg("");return}const d=await sb.from("trades").delete().eq("portfolio_id",CUR);if(d.error&&bad(d.error))return}
