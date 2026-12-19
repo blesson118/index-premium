@@ -23,7 +23,7 @@ async function load(){
  T=a.data;N=b.data;S=PF.find(p=>p.id===CUR);shell();render();
 }
 function shell(){
- APP.innerHTML=`<div class="top"><div><h1>Index Premium</h1><p class="sub">Index options trading performance · Results, plans and ideas · Last updated <span id="upd"></span></p></div>${ADMIN?'<button class="btn" id="so">Sign out</button>':""}</div>
+ APP.innerHTML=`<div class="top"><div><h1>${ADMIN?"Index Premium":"Track Record"}</h1><p class="sub">Index options trading performance · Results, plans and ideas · Last updated <span id="upd"></span></p></div>${ADMIN?'<button class="btn" id="so">Sign out</button>':""}</div>
 <div class="pf" id="pf">${PF.map(p=>`<button data-pf="${p.id}"${p.id===CUR?' class="on"':""}>${esc(p.name)}</button>`).join("")}</div>${ADMIN?adminPanel():""}<div class="grid" id="kpi"></div>
 <nav id="nav">${[["ov","Overview"],["lg","Trade log"],["dy","Daily P&amp;L"],["wk","Weekly"],["mo","Monthly"],["pl","Plans &amp; ideas"]].map(([t,l])=>`<button data-t="${t}"${t===TAB?' class="on"':""}>${l}</button>`).join("")}</nav>
 <div class="sec" id="ov"><div class="c"><div class="k">Equity curve (₹)</div><div id="eq"></div></div><div class="c sc"><div class="k">Breakdown by status</div><table id="tb"></table></div></div>
