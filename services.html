@@ -1,180 +1,31 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Our Services · Index Premium Desk</title>
-<meta name="description" content="Index options trading service: plans, the Trailing SL protocol, what you receive, and the responsibilities of both sides.">
-<link rel="stylesheet" href="style.css"></head>
-<body>
-<main class="w">
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Our Services — Index Premium Desk</title><meta name="description" content="Structured index options trading opportunities with disciplined execution and controlled capital utilisation.">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/app.js"></script></head><body>
+<div id="site-header"></div>
+<main class="wrap">
 
-<div class="ph">
- <h1>Our Services</h1>
- <p class="sub"><b>Index options trading service.</b> We provide structured trading opportunities in major indices, with a focus on disciplined execution and controlled capital utilisation.</p>
+<section class="hero"><h1>Index Options <span style="color:var(--green)">Trading Service</span></h1>
+<p class="sub">We provide structured trading opportunities in major indices, with a focus on disciplined execution and controlled capital utilisation.</p></section>
+<h2 style="margin-top:0">What our service offers</h2>
+<div class="grid g2">
+  <div class="card"><h3 style="margin-top:0">Live Trading Updates</h3>Timely buy and exit updates.</div>
+  <div class="card"><h3 style="margin-top:0">Market Analysis</h3>Identifying suitable trading opportunities.</div>
+  <div class="card"><h3 style="margin-top:0">Entry &amp; Exit Guidance</h3>Clear trade instructions.</div>
+  <div class="card"><h3 style="margin-top:0">Risk Management</h3>Controlled capital utilisation.</div>
+  <div class="card"><h3 style="margin-top:0">Trade Monitoring</h3>Continuous observation of market conditions.</div>
+  <div class="card"><h3 style="margin-top:0">Daily Updates</h3>Regular trading updates and performance communication.</div>
 </div>
-
-<!-- 1. PLANS -->
-<section class="blk" id="plans">
- <h2>Our plan</h2>
- <p class="lead">How the service works in terms of capital and fees. Full details are in the <a href="terms.html">Terms &amp; Conditions</a>.</p>
- <div class="g3">
-  <div class="bx"><div class="k">Recommended capital</div><div class="big">₹5 – ₹15 Lakhs</div><p>Gradual capital enhancement is encouraged.</p></div>
-  <div class="bx"><div class="k">Capital utilisation</div><div class="big">About 30%</div><p>Generally around 30% of available trading capital is used, depending on market conditions and the trading opportunity.</p></div>
-  <div class="bx"><div class="k">First-month special arrangement</div><div class="big">₹30,000 <span class="was">₹65,000</span></div><p>For ₹1–2 lakh capital. Pay ₹20,000 when joining and the remaining ₹10,000 after profits from the initial one or two trades.</p></div>
- </div>
-</section>
-
-<!-- 2. TSL STRATEGY -->
-<section class="blk" id="strategy">
- <div class="tsl">
-  <div class="eye">INDEX PREMIUM DESK</div>
-  <h2>Trailing SL Protocol – Capital Protection Rules</h2>
-  <p class="tg">Ride the trend. Protect capital. No panic exits at Target 1.</p>
-
-  <table class="tt">
-   <thead><tr><th>Stage</th><th>Trigger event</th><th>Action required</th><th>New SL level</th><th>Objective</th></tr></thead>
-   <tbody>
-    <tr>
-     <td data-l="Stage">Stage 1</td>
-     <td data-l="Trigger event">Target 1 hit<small>(e.g. 530)</small></td>
-     <td data-l="Action required">Book 20% quantity profit.<br>Move SL to cost.</td>
-     <td data-l="New SL level"><span class="pl">Entry price (CTC)</span></td>
-     <td data-l="Objective">Protect the capital in the trade</td>
-    </tr>
-    <tr>
-     <td data-l="Stage">Stage 2</td>
-     <td data-l="Trigger event">Target 2 hit<small>(e.g. 560)</small></td>
-     <td data-l="Action required">Trail SL up to the Target 1 level.</td>
-     <td data-l="New SL level"><span class="pl">Target 1 (TSL)</span></td>
-     <td data-l="Objective">Protect the gains already made</td>
-    </tr>
-    <tr>
-     <td data-l="Stage">Stage 3</td>
-     <td data-l="Trigger event">Target 3 hit<small>(e.g. 600++)</small></td>
-     <td data-l="Action required">Partial booking (50% qty)<br>OR let the trailing SL run.</td>
-     <td data-l="New SL level"><span class="pl">Target 2 (TSL)</span></td>
-     <td data-l="Objective">Stay in for a 200++ point move</td>
-    </tr>
-   </tbody>
-  </table>
-
-  <div class="tg3">
-   <div class="tp2">
-    <h3>Example: 500 buy range</h3>
-    <p class="tgts">Target 1: 530 &nbsp;|&nbsp; Target 2: 560 &nbsp;|&nbsp; Target 3: 600++</p>
-    <svg viewBox="0 0 420 246" role="img" aria-label="Example price path from a 500 entry through targets at 530, 560 and 600">
-     <line x1="14" y1="186" x2="406" y2="186" stroke="#60a5fa" stroke-width="1" stroke-dasharray="5 4" opacity=".7"/>
-     <text x="16" y="203" font-size="13" fill="#9fb4d9">Entry 500 (CTC level)</text>
-     <polyline fill="none" stroke="#22c55e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="14,196 38,178 60,188 88,162 112,170 140,144 168,152 189,124 210,130 238,102 266,110 287,84 308,90 329,46 360,34 396,18"/>
-     <line x1="140" y1="144" x2="140" y2="186" stroke="#22c55e" stroke-width="1" stroke-dasharray="3 3" opacity=".6"/>
-     <line x1="238" y1="102" x2="238" y2="186" stroke="#22c55e" stroke-width="1" stroke-dasharray="3 3" opacity=".6"/>
-     <line x1="329" y1="46" x2="329" y2="186" stroke="#22c55e" stroke-width="1" stroke-dasharray="3 3" opacity=".6"/>
-     <circle cx="140" cy="144" r="6" fill="#4ade80" stroke="#07142e" stroke-width="2"/>
-     <circle cx="238" cy="102" r="6" fill="#4ade80" stroke="#07142e" stroke-width="2"/>
-     <circle cx="329" cy="46" r="6" fill="#4ade80" stroke="#07142e" stroke-width="2"/>
-     <g font-size="14" font-weight="700" text-anchor="middle">
-      <rect x="108" y="100" width="64" height="26" rx="6" fill="#0f2a5e" stroke="#4ade80"/><text x="140" y="118" fill="#fff">T1 530</text>
-      <rect x="206" y="58" width="64" height="26" rx="6" fill="#0f2a5e" stroke="#4ade80"/><text x="238" y="76" fill="#fff">T2 560</text>
-      <rect x="287" y="4" width="84" height="26" rx="6" fill="#0f2a5e" stroke="#4ade80"/><text x="329" y="22" fill="#fff">T3 600++</text>
-     </g>
-     <rect x="30" y="214" width="330" height="26" rx="6" fill="#dcfce7"/>
-     <text x="195" y="232" font-size="13" font-weight="700" fill="#14532d" text-anchor="middle">After T1: book 20% qty &amp; move SL to CTC</text>
-    </svg>
-   </div>
-
-   <div class="tp2">
-    <h3>Key guidelines</h3>
-    <ul>
-     <li><b>Trailing SL is the priority.</b> Let the trade run for bigger moves (200–300+ points).</li>
-     <li><b>Avoid booking large quantity at market price.</b></li>
-     <li>If 20% profit is available at Target 1, you may book it, but keep the <b>CTC SL</b>.</li>
-     <li>Prefer <b>trailing SL</b> over a full exit.</li>
-     <li>Follow the trailing SL with discipline.</li>
-    </ul>
-   </div>
-
-   <div class="tp2 nt">
-    <h3>Important notes</h3>
-    <ul>
-     <li><b>Stage 1:</b> book 20% and keep the SL at cost (CTC).</li>
-     <li><b>Stage 2:</b> protect gains by trailing the SL to Target 1.</li>
-     <li><b>Stage 3:</b> book 50% qty at Target 3, or let the SL run.</li>
-     <li><b>Market price:</b> avoid large-quantity exits. Let the trailing SL work.</li>
-     <li>Levels shown are an example. Actual targets differ trade to trade, and gaps or slippage can affect SL fills. No outcome is guaranteed.</li>
-    </ul>
-   </div>
-  </div>
-
-  <div class="tf">
-   <span><b>Our focus:</b> controlled risk, quality opportunity and long-term growth.</span>
-   <span class="sl2">Follow the rules. Ride the big move.</span>
-  </div>
- </div>
-</section>
-
-<!-- 3. INFOGRAPHIC -->
-<section class="blk">
- <h2>Trailing SL infographic</h2>
- <p class="lead">The same protocol as a one-page graphic. Tap the image to open it full size.</p>
- <a href="tsl-protocol.jpg" target="_blank" rel="noopener"><img src="tsl-protocol.jpg" alt="Index Premium Desk Trailing SL Protocol infographic" style="width:100%;height:auto;border-radius:12px;border:1px solid var(--bd);display:block" loading="lazy"></a>
-</section>
-
-<!-- 4. WHAT WE OFFER -->
-<section class="blk">
- <h2>What our service offers</h2>
- <div class="g3">
-  <div class="bx"><h3>Live trading updates</h3><p>Timely buy and exit updates.</p></div>
-  <div class="bx"><h3>Market analysis</h3><p>Identifying suitable trading opportunities.</p></div>
-  <div class="bx"><h3>Entry &amp; exit guidance</h3><p>Clear trade instructions.</p></div>
-  <div class="bx"><h3>Risk management</h3><p>Controlled capital utilisation.</p></div>
-  <div class="bx"><h3>Trade monitoring</h3><p>Continuous observation of market conditions.</p></div>
-  <div class="bx"><h3>Daily updates</h3><p>Regular trading updates and performance communication.</p></div>
- </div>
-</section>
-
-<!-- 5. RESPONSIBILITIES -->
-<section class="blk" id="responsibilities">
- <h2>Responsibilities</h2>
- <p class="lead">A good trading relationship works when both sides do their part.</p>
- <div class="g2">
-  <div class="bx mine">
-   <h3>Our responsibilities</h3>
-   <ul class="ck">
-    <li>Provide quality trade opportunities backed by market analysis.</li>
-    <li>Trade with discipline and controlled capital utilisation.</li>
-    <li>Share live buy and exit updates with clear entry and exit instructions.</li>
-    <li>Monitor trades and market conditions continuously.</li>
-    <li>Send daily updates and communicate performance openly.</li>
-    <li>Keep communication transparent, with proper trading updates.</li>
-   </ul>
-  </div>
-  <div class="bx theirs">
-   <h3>Client responsibilities</h3>
-   <ul class="ck">
-    <li>Keep sufficient capital available to support the trades.</li>
-    <li>Increase capital gradually over time.</li>
-    <li>Cooperate and participate whenever suitable opportunities arise.</li>
-    <li>Follow the stop-loss and trailing SL rules as communicated, and avoid large-quantity exits at market price.</li>
-    <li>Stay patient. Daily trades are not guaranteed, and a missed trade is no reason to force another one.</li>
-    <li>Understand that trading involves market risk, including consecutive losses.</li>
-   </ul>
-  </div>
- </div>
-</section>
-
-<section class="blk"><div class="rk"><b>Please note:</b> trading involves market risk, losses are possible and profits are not guaranteed. Read the <a href="terms.html">Terms &amp; Conditions</a> before joining.</div></section>
-
-<section class="blk">
- <div class="cta">
-  <h2>Check the record before you decide</h2>
-  <p>Our trades and results are published openly.</p>
-  <div class="ac">
-   <a class="bt blue" href="track-record.html">View Track Record</a>
-   <a class="bt line" href="terms.html">Terms &amp; Conditions</a>
-   <span data-contact></span>
-  </div>
- </div>
-</section>
+<h2>Capital utilisation</h2>
+<div class="card"><p style="margin-top:0">Generally, approximately <b>30%</b> of available trading capital is utilised, depending on market conditions and the trading opportunity.</p>
+<p style="margin-bottom:0">Recommended capital: <b>₹5 Lakhs – ₹15 Lakhs</b>.</p></div>
+<h2>How we manage a trade</h2>
+<div id="tsl"></div>
+<p style="margin-top:24px"><a class="btn" href="track-record.html">See the track record</a></p>
 
 </main>
-<script src="site.js"></script>
-</body></html>
+<div id="site-footer"></div>
+<script>IPD.shell("services.html");document.getElementById("tsl").innerHTML=IPD.tslHTML();</script></body></html>

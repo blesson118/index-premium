@@ -1,8 +1,23 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Track Record · Index Premium Desk</title>
-<link rel="stylesheet" href="style.css"></head>
-<body><div class="w" id="app"><p class="sub">Loading…</p></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js"></script><script src="site.js"></script><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Track Record — Index Premium Desk</title><meta name="description" content="Full trading performance: results by portfolio, trade log, daily, weekly and monthly P&L.">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/app.js"></script></head><body>
+<div id="site-header"></div>
+<main class="wrap">
+
+<section style="padding-top:26px">
+  <h1 style="font-size:clamp(26px,4vw,36px);margin:0">Track Record</h1>
+  <div style="color:#7fb2ff;font-weight:600;margin-top:4px" id="usingLine"></div>
+  <div class="small" id="metaLine">Index options trading performance · Results, plans and ideas</div>
+  <div class="pills" id="pills"></div>
+</section>
+<section class="kpis" id="kpis"><div class="hint">Loading…</div></section>
+<div class="tabs" id="tabs"></div>
+<div id="view"></div>
+
+</main>
+<div id="site-footer"></div>
+<script>IPD.shell("track-record.html");</script><script src="js/track.js"></script></body></html>
